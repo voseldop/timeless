@@ -40,9 +40,9 @@ class Weather extends Ui.Drawable {
         };
 
 
-    const large = Ui.loadResource(Rez.Fonts.id_large);
-    const freesans = Ui.loadResource(Rez.Fonts.id_freesans);
-    const freesans_outline = Ui.loadResource(Rez.Fonts.id_freesans_outline);
+    const large = App.loadResource(Rez.Fonts.id_large);
+    const freesans = App.loadResource(Rez.Fonts.id_freesans);
+    const freesans_outline = App.loadResource(Rez.Fonts.id_freesans_outline);
 
     var oldWeather = null;
     var oldTemperature = null;
@@ -153,10 +153,10 @@ class Weather extends Ui.Drawable {
 
 
       if (weather != null) {
-        var rez = icons.get(weather);
+        var rez = icons.get(weather) as Toybox.Lang.ResourceId;
         var image = null;
         if (rez != null) {
-          image = Ui.loadResource(rez);
+          image = App.loadResource(rez);
         }
 
         if (image == null) {
@@ -272,7 +272,7 @@ class Weather extends Ui.Drawable {
                 direction = windStyle == 0 ? null : direction;
                 direction = windStyle == 1 && timelessView.isLowPower() ? null : direction;
 
-                if (Time.now().subtract(new Time.Duration(Time.Gregorian.SECONDS_PER_HOUR * 3)).lessThan(time)) {
+                if (Time.now().lessThan(time.add(new Time.Duration(Time.Gregorian.SECONDS_PER_HOUR * 3)))) {
                       drawForecastSegment(temperature, weather, hour, speed, direction, dc);
                 }
               }

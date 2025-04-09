@@ -55,7 +55,7 @@ class HeartRate extends Ui.Drawable {
             var max = sensorIter.getMax();
 
             if (min != null && max != null) {
-              var symbols = Ui.loadResource(Rez.Fonts.id_symbol);
+              var symbols = App.loadResource(Rez.Fonts.id_symbol);
 
               dc.setColor(fgColor, Gfx.COLOR_TRANSPARENT);
 

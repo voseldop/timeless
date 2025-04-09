@@ -124,8 +124,8 @@ class timelessWeatherDelegate extends System.ServiceDelegate {
       }
     }
 
-    function phoneMessage(message) {
-      var data = message.data;
+    function phoneMessage(message as Communications.PhoneAppMessage) as Void {
+      var data = message.data as Toybox.Lang.Dictionary;
       if (data != null) {
         phoneLattitude = data.get("latitude");
         phoneLongitude = data.get("longitude");
@@ -135,7 +135,7 @@ class timelessWeatherDelegate extends System.ServiceDelegate {
         var currentData = data.get("current");
         if (currentData != null) {
            synchronizeWeather( currentData);
-           var forecastData = data.get("forecast");
+           var forecastData = data.get("forecast") as Toybox.Lang.Dictionary;
            if (forecastData != null) {
              System.println("Forecast from Phone message");
              forecastWeatherCallback(200, forecastData);
@@ -266,7 +266,7 @@ class timelessWeatherDelegate extends System.ServiceDelegate {
                            "currentLocation" => location };
     }
 
-    function currentWeatherCallback(responseCode, data) {
+    function currentWeatherCallback(responseCode as Toybox.Lang.Number, data as Null or Toybox.Lang.Dictionary) as Void {
       // Do stuff with the response data here and send the data
       // payload back to the app that originated the background
       // process.
@@ -314,11 +314,11 @@ class timelessWeatherDelegate extends System.ServiceDelegate {
             params, options,
             method(:forecastWeatherCallback));
     }
-    function forecastWeatherCallback(responseCode, data) {
+    function forecastWeatherCallback(responseCode as Toybox.Lang.Number, data as Null or Toybox.Lang.Dictionary) as Void {
       // Do stuff with the response data here and send the data
       // payload back to the app that originated the background
       // process.
-      if (responseCode == 200) {
+      if (responseCode == 200 && data != null) {
         System.println("Forecast response code " + responseCode);
 
         var temperature = new [4];
@@ -330,14 +330,16 @@ class timelessWeatherDelegate extends System.ServiceDelegate {
         var hours = clockTime.hour;
         var minutes = clockTime.min;
         var timeStamp = Time.now().value();
-        var location = data.get("city").get("name");
+        var location = (data.get("city") as Toybox.Lang.Dictionary).get("name");
 
-        for (var i = 0; i<data.get("list").size(); i+=1) {
-           temperature[i] = data.get("list")[i].get("main").get("temp");
-           conditions[i] = data.get("list")[i].get("weather")[0].get("icon");
-           time[i] = data.get("list")[i].get("dt");
-           windDirection[i] = data.get("list")[i].get("wind").get("deg");
-           windSpeed[i] = data.get("list")[i].get("wind").get("speed");
+        for (var i = 0; i<(data.get("list") as Toybox.Lang.Array).size(); i+=1) {
+           var element = data.get("list")[i] as Toybox.Lang.Dictionary;
+           temperature[i] = (element.get("main") as Toybox.Lang.Dictionary).get("temp");
+           conditions[i] = element.get("weather")[0].get("icon");
+           time[i] = element.get("dt");
+           var wind = element.get("wind") as Toybox.Lang.Dictionary;
+           windDirection[i] = wind.get("deg");
+           windSpeed[i] = wind.get("speed");
         }
         forecastWeather = { "forecastTemp" => temperature,
                          "forecastWeather" => conditions,

@@ -10,7 +10,7 @@ class Steps extends timelessWidget {
         className = "Steps";
         sector = 0;
         timelessWidget.initialize();
-        font = Ui.loadResource(Rez.Fonts.id_symbol);
+        font = App.loadResource(Rez.Fonts.id_symbol);
     }
 
     function draw(dc) {
@@ -19,10 +19,10 @@ class Steps extends timelessWidget {
          }
         var steps = Monitor.getInfo().steps.format("%d");
         var floorsClimbed = "";
-        var template = "👣$1$";
+        var template = "S$1$";
         if (Toybox.ActivityMonitor.Info has :floorsClimbed) {
           floorsClimbed = Monitor.getInfo().floorsClimbed.format("%d");
-          template = "👣$1$⏫$2$";
+          template = "S$1$⏫$2$";
         }
         text = Lang.format(template, [steps, floorsClimbed]);
         level = Monitor.getInfo().steps * 100 / Monitor.getInfo().stepGoal;

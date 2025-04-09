@@ -130,29 +130,31 @@ class timelessApp extends App.AppBase {
 
         System.println("onBackgroundData " + data);
 
-        if (data instanceof Dictionary && (data.get("error") == null || data.get("error") == false)) {
-          synchronizeData("forecastTemp", data.get("forecast"));
-          synchronizeData("forecastWeather", data.get("forecast"));
-          synchronizeData("forecastWindSpeed", data.get("forecast"));
-          synchronizeData("forecastWindDirection", data.get("forecast"));
-          synchronizeData("forecastTime", data.get("forecast"));
-          synchronizeData("forecastTimestamp", data.get("forecast"));
+        if (data instanceof Dictionary) {
+          if (data.get("error") == null || data.get("error") == false) {
+            synchronizeData("forecastTemp", data.get("forecast"));
+            synchronizeData("forecastWeather", data.get("forecast"));
+            synchronizeData("forecastWindSpeed", data.get("forecast"));
+            synchronizeData("forecastWindDirection", data.get("forecast"));
+            synchronizeData("forecastTime", data.get("forecast"));
+            synchronizeData("forecastTimestamp", data.get("forecast"));
 
-          synchronizeData("temperature", data.get("current"));
-          synchronizeData("currentWeatherCode", data.get("current"));
-          synchronizeData("currentTimestamp", data.get("current"));
-          synchronizeData("currentLocation", data.get("current"));
-          synchronizeData("currentWindSpeed", data.get("current"));
-          synchronizeData("currentWindDirection", data.get("current"));
+            synchronizeData("temperature", data.get("current"));
+            synchronizeData("currentWeatherCode", data.get("current"));
+            synchronizeData("currentTimestamp", data.get("current"));
+            synchronizeData("currentLocation", data.get("current"));
+            synchronizeData("currentWindSpeed", data.get("current"));
+            synchronizeData("currentWindDirection", data.get("current"));
 
-          synchronizeData("lattitude", data);
-          synchronizeData("longitude", data);
-          synchronizeData("timestamp", data);
-          synchronizeData("phone.lattitude", data);
-          synchronizeData("phone.longitude", data);
-          synchronizeData("phone.timestamp", data);
-        } else {
-          App.getApp().setProperty("currentLocation", data.get("message"));
+            synchronizeData("lattitude", data);
+            synchronizeData("longitude", data);
+            synchronizeData("timestamp", data);
+            synchronizeData("phone.lattitude", data);
+            synchronizeData("phone.longitude", data);
+            synchronizeData("phone.timestamp", data);
+          } else {
+            Storage.setValue("currentLocation", data.get("message"));         
+          }
         }
         Ui.requestUpdate();
     }

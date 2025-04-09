@@ -14,11 +14,11 @@ class timelessView extends Ui.WatchFace {
 
     const METRIC_TEMPERATURE_TMPL = "$1$°C";
     const IMPERIAL_TEMPERATURE_TMPL = "$1$°F";
-    const large = Ui.loadResource(Rez.Fonts.id_large);
+    const large = App.loadResource(Rez.Fonts.id_large);
     var large_thin;
-    const symbol = Ui.loadResource(Rez.Fonts.id_symbol);
-    const xtiny = Ui.loadResource(Rez.Fonts.id_freesans);
-    const xxtiny = Ui.loadResource(Rez.Fonts.id_xtiny);
+    const symbol = App.loadResource(Rez.Fonts.id_symbol);
+    const xtiny = App.loadResource(Rez.Fonts.id_freesans);
+    const xxtiny = App.loadResource(Rez.Fonts.id_xtiny);
 
     var tempView;
     static var lowPower = true;
@@ -29,9 +29,9 @@ class timelessView extends Ui.WatchFace {
 
     function initialize() {
         WatchFace.initialize();
-        partialUpdatesAllowed = ( Toybox.WatchUi.WatchFace has :onPartialUpdate );
+                partialUpdatesAllowed = ( Toybox.WatchUi.WatchFace has :onPartialUpdate );
         if (Rez.Fonts has :id_large_thin) {
-          large_thin = Ui.loadResource(Rez.Fonts.id_large_thin);
+          large_thin = App.loadResource(Rez.Fonts.id_large_thin);
         }
     }
 
@@ -39,7 +39,7 @@ class timelessView extends Ui.WatchFace {
     function onLayout(dc) {
         setLayout(Rez.Layouts.WatchFace(dc));
         var dateView = View.findDrawableById("DateLabel");
-        var timeView = View.findDrawableById("TimeLabel");
+        var timeView = View.findDrawableById("TimeLabel") as Ui.Text;
         var weatherView = View.findDrawableById("WeatherLabel");
         tempView = View.findDrawableById("TemperatureLabel");
         var notificationsView = View.findDrawableById("NotificationLabel");
@@ -85,7 +85,7 @@ class timelessView extends Ui.WatchFace {
     // Called when this View is brought to the foreground. Restore
     // the state of this View and prepare it to be shown. This includes
     // loading resources into memory.
-    function onShow() {
+    function onShow() {        
     }
 
     function onWeatherData(temperature, weather) {
@@ -101,25 +101,29 @@ class timelessView extends Ui.WatchFace {
       var hours = Sys.getDeviceSettings().is24Hour ? clockTime.hour : clockTime.hour % 12;
       var minutes = clockTime.min;
       var timeString = Lang.format(timeFormat, [hours, minutes.format("%02d")]);
-      var dateInfo = Calendar.info(Time.now(), Calendar.FORMAT_MEDIUM);
+      var dateInfo = Calendar.info(Time.now(), Time.FORMAT_MEDIUM);
       var dateString = Lang.format("$1$ $2$", [dateInfo.day, dateInfo.day_of_week]);
       var location = App.getApp().getProperty("currentLocation");
       var forecastTimestamp = App.getApp().getProperty("forecastTimestamp");
-      var locationView = View.findDrawableById("LocationLabel");
-      var connectivityView = View.findDrawableById("ConnectivityLabel");
-      var updateView = View.findDrawableById("UpdateTimeLabel");
-      var secondsView = View.findDrawableById("SecondsLabel");
-      var dayNigthView = View.findDrawableById("DayNightLabel");
-      var weatherView = View.findDrawableById("WeatherLabel");
+      var locationView = View.findDrawableById("LocationLabel") as Ui.Text;
+      var connectivityView = View.findDrawableById("ConnectivityLabel") as Ui.Text;
+      var updateView = View.findDrawableById("UpdateTimeLabel") as Ui.Text;
+      var secondsView = View.findDrawableById("SecondsLabel") as Ui.Text;
+      var dayNigthView = View.findDrawableById("DayNightLabel") as Ui.Text;
+      var weatherView = View.findDrawableById("WeatherLabel") as Ui.Text;
       var secondsAllowed = App.getApp().getProperty("DisplaySeconds");
 
       // Update time
-      var timeView = View.findDrawableById("TimeLabel");
-      timeView.setText(timeString);
+      var timeView = self.findDrawableById("TimeLabel") as Ui.Text;
+      if (timeView != null) {
+        timeView.setText(timeString);
+      }
 
       // Update date
-      var dateView = View.findDrawableById("DateLabel");
-      dateView.setText(dateString);
+      var dateView = View.findDrawableById("DateLabel") as Ui.Text;
+      if (dateView != null) {
+        dateView.setText(dateString);
+      }
 
       if (location != null) {
        if (location.length() > 14) {
@@ -167,12 +171,12 @@ class timelessView extends Ui.WatchFace {
         dayNigthView.setText(clockTime.hour >= 12 ? "pm" : "am");
       }
 
-      var notificationsView = View.findDrawableById("NotificationLabel");
+      var notificationsView = View.findDrawableById("NotificationLabel") as Ui.Text;
       var notificationText = Lang.format("✉$1$", [Sys.getDeviceSettings().notificationCount.format("%i")]);
       notificationsView.setText(notificationText);
 
-      var alarmsView = View.findDrawableById("AlarmsLabel");
-      var alarmsText = Lang.format("🔔$1$", [Sys.getDeviceSettings().alarmCount.format("%i")]);
+      var alarmsView = View.findDrawableById("AlarmsLabel") as Ui.Text;
+      var alarmsText = Lang.format("A$1$", [Sys.getDeviceSettings().alarmCount.format("%i")]);
       alarmsView.setText(alarmsText);
 
       if (partialUpdatesAllowed && secondsAllowed == true) {
@@ -208,12 +212,12 @@ class timelessView extends Ui.WatchFace {
     function onPartialUpdate(dc) {
       if (App.getApp().getProperty("DisplaySeconds") == true) {
         var clockTime = Sys.getClockTime();
-        var secondsView = View.findDrawableById("SecondsLabel");
-        var timeView = View.findDrawableById("TimeLabel");
+        var secondsView = View.findDrawableById("SecondsLabel") as Ui.Text;
+        var timeView = View.findDrawableById("TimeLabel") as Ui.Text;
         dc.setClip(secondsView.locX, secondsView.locY, secondsView.width, secondsView.height);
-        dc.setColor(dc.COLOR_BLACK, Gfx.COLOR_TRANSPARENT);
+        dc.setColor(Gfx.COLOR_BLACK, Gfx.COLOR_TRANSPARENT);
         dc.fillRectangle(secondsView.locX, secondsView.locY, secondsView.width, secondsView.height);
-        dc.setColor(dc.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
+        dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
         //secondsView.setLocation(timeView.locX+timeView.width/2, secondsView.locY);
         secondsView.setText(clockTime.sec.format("%02d"));
         secondsView.draw(dc);
