@@ -7,6 +7,7 @@ using Toybox.ActivityMonitor as Metrics;
 using Toybox.Time.Gregorian as Calendar;
 using Toybox.Time;
 using Toybox.Background;
+using Toybox.Time.Gregorian;
 
 var partialUpdatesAllowed = false;
 
@@ -20,7 +21,6 @@ class timelessView extends Ui.WatchFace {
     const xtiny = App.loadResource(Rez.Fonts.id_freesans);
     const xxtiny = App.loadResource(Rez.Fonts.id_xtiny);
 
-    var tempView;
     static var lowPower = true;
 
     static function isLowPower() {
@@ -41,7 +41,6 @@ class timelessView extends Ui.WatchFace {
         var dateView = View.findDrawableById("DateLabel");
         var timeView = View.findDrawableById("TimeLabel") as Ui.Text;
         var weatherView = View.findDrawableById("WeatherLabel");
-        tempView = View.findDrawableById("TemperatureLabel");
         var notificationsView = View.findDrawableById("NotificationLabel");
         var alarmsView = View.findDrawableById("AlarmsLabel");
         var updateView = View.findDrawableById("UpdateTimeLabel");
@@ -88,10 +87,6 @@ class timelessView extends Ui.WatchFace {
     function onShow() {        
     }
 
-    function onWeatherData(temperature, weather) {
-      tempView.setText(temperature);
-    }
-
     // Update the view
     function onUpdate(dc) {
       // Get the current time and format it correctly
@@ -103,8 +98,6 @@ class timelessView extends Ui.WatchFace {
       var timeString = Lang.format(timeFormat, [hours, minutes.format("%02d")]);
       var dateInfo = Calendar.info(Time.now(), Time.FORMAT_MEDIUM);
       var dateString = Lang.format("$1$ $2$", [dateInfo.day, dateInfo.day_of_week]);
-      var location = App.getApp().getProperty("currentLocation");
-      var forecastTimestamp = App.getApp().getProperty("forecastTimestamp");
       var locationView = View.findDrawableById("LocationLabel") as Ui.Text;
       var connectivityView = View.findDrawableById("ConnectivityLabel") as Ui.Text;
       var updateView = View.findDrawableById("UpdateTimeLabel") as Ui.Text;
@@ -112,6 +105,30 @@ class timelessView extends Ui.WatchFace {
       var dayNigthView = View.findDrawableById("DayNightLabel") as Ui.Text;
       var weatherView = View.findDrawableById("WeatherLabel") as Ui.Text;
       var secondsAllowed = App.getApp().getProperty("DisplaySeconds");
+
+      var location = App.getApp().getProperty("currentLocation");
+      var forecastTimestamp = App.getApp().getProperty("forecastTimestamp");
+
+      if (Toybox has :Weather) {
+        var currentConditions = Toybox.Weather.getCurrentConditions();
+        if (currentConditions != null) {
+          if (currentConditions.observationLocationName != null) {
+            location = currentConditions.observationLocationName;
+          } else {
+            location = "N/A";
+          }
+          if (currentConditions.observationTime != null) {
+            forecastTimestamp = currentConditions.observationTime.value();
+          } else {
+            forecastTimestamp = "";
+          }
+          if (currentConditions.temperature != null) {
+            weatherView.setText(formatTemperature(currentConditions.temperature));
+          } else {
+            weatherView.setText("");
+          }
+        }        
+      }
 
       // Update time
       var timeView = self.findDrawableById("TimeLabel") as Ui.Text;
@@ -135,12 +152,6 @@ class timelessView extends Ui.WatchFace {
 
       if (locationView != null) {
         locationView.setText(location);
-      }
-
-      if (Toybox.System has :ServiceDelegate) {
-           var weatherCode = App.getApp().getProperty("weatherCode");
-           var temperature = formatTemperature(App.getApp().getProperty("temperature"));
-           weatherView.setText(temperature);
       }
 
       if (Sys.getDeviceSettings().phoneConnected) {
@@ -195,7 +206,6 @@ class timelessView extends Ui.WatchFace {
         updateView.setText("");
         dateView.setText("");
         weatherView.setText("");
-        //dayNigthView.setText("");
         timeView.setLocation(dc.getWidth()/2, dc.getHeight()/2 - ((clockTime.min % 2)) * Gfx.getFontHeight(large));
         timeView.setFont(large_thin);
         dayNigthView.setLocation(timeView.locX + timeView.width / 2,
@@ -204,7 +214,7 @@ class timelessView extends Ui.WatchFace {
         timeView.setLocation(dc.getWidth()/2, dc.getHeight()/2 - Gfx.getFontHeight(large) / 2);
         timeView.setFont(large);
       }
-      // Call the parent onUpdate function to redraw the layout
+      
       View.onUpdate(dc);
       refreshWeather();
     }
@@ -218,14 +228,13 @@ class timelessView extends Ui.WatchFace {
         dc.setColor(Gfx.COLOR_BLACK, Gfx.COLOR_TRANSPARENT);
         dc.fillRectangle(secondsView.locX, secondsView.locY, secondsView.width, secondsView.height);
         dc.setColor(Gfx.COLOR_WHITE, Gfx.COLOR_TRANSPARENT);
-        //secondsView.setLocation(timeView.locX+timeView.width/2, secondsView.locY);
         secondsView.setText(clockTime.sec.format("%02d"));
         secondsView.draw(dc);
         dc.clearClip();
       }
     }
 
-    function formatDecimal(value) {
+    function formatDecimal(value) as Toybox.Lang.String {
         if (value instanceof Float || value instanceof Double) {
             return value.format("%.0f");
         } else {
@@ -233,7 +242,7 @@ class timelessView extends Ui.WatchFace {
         }
     }
 
-    function formatTemperature(value) {
+    function formatTemperature(value) as Toybox.Lang.String {
         if (value == null) {
             return "?";
         }
@@ -264,8 +273,80 @@ class timelessView extends Ui.WatchFace {
        }
 
        if (duration == null || duration.value() > period) {
-        App.getApp().requestWeatherUpdate();
+        requestWeatherUpdate();
        }
+    }
+
+    function requestWeatherUpdate() {
+      if (!Sys.getDeviceSettings().phoneConnected) {
+        Sys.println("Phone disconnected");
+        return;
+      }
+
+      if(Toybox.System has :ServiceDelegate) {
+        App.getApp().setProperty("weather_api_key", Ui.loadResource(Rez.Strings.openweathermap_apikey));
+        var periodProperty = App.getApp().getProperty("WeatherUpdatePeriod");
+        if (periodProperty == null || periodProperty < 0) {
+          Sys.println("Weather update is disabled");
+          return;
+        }
+
+        var timestamp = App.getApp().getProperty("forecastTimestamp");
+        var forecastTime = null;
+        if (timestamp != null) {
+           forecastTime = new Time.Moment(timestamp);
+        }
+
+        if (forecastTime == null || forecastTime.compare(Time.now()) + periodProperty < 0) {
+           periodProperty = 300;
+        }
+
+        var today = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
+        var dateString = Lang.format(
+              "$1$:$2$:$3$ $4$ $5$ $6$ $7$",
+              [
+              today.hour,
+              today.min,
+              today.sec,
+              today.day_of_week,
+              today.day,
+              today.month,
+              today.year
+              ]
+            );
+
+        var lastTime = Background.getLastTemporalEventTime();
+
+        if (lastTime != null) {
+          var last = Gregorian.info(lastTime, Time.FORMAT_MEDIUM);
+          var lastDateString = Lang.format(
+                "$1$:$2$:$3$ $4$ $5$ $6$ $7$",
+                [
+                last.hour,
+                last.min,
+                last.sec,
+                last.day_of_week,
+                last.day,
+                last.month,
+                last.year
+                ]
+              );
+
+          var duration = Time.now().compare(lastTime);
+
+          if (duration > periodProperty) {
+              //System.println(dateString + " requestWeatherUpdate scheduled "+ duration);
+              Background.registerForTemporalEvent(Time.now());
+          } else {
+              System.println(dateString + " requestWeatherUpdate is skipped " + lastDateString + " " + periodProperty);
+          }
+        } else {
+          //System.println(dateString + " requestWeatherUpdate scheduled now");
+          Background.registerForTemporalEvent(Time.now());
+        }
+      } else {
+        Sys.println("****background not available on this device****");
+      }
     }
 
     // The user has just looked at their watch. Timers and animations may be started here.

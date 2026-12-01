@@ -22,17 +22,10 @@ class HeartRate extends Ui.Drawable {
     }
 
     function getIterator() {
-      var duration = App.getApp().getProperty("HRPeriod");
-      var style = App.getApp().getProperty("HRStyle");
       try {
         // Check device for SensorHistory compatibility
-        if ((Toybox has :SensorHistory) && (Toybox.SensorHistory has :getHeartRateHistory) && (style == null || style > 0)) {
-            if (style == 1) {
-              return Toybox.SensorHistory.getHeartRateHistory({:period => 1});
-            } else if (style == 2 && duration instanceof Toybox.Lang.Number) {
-                durationObj = new Time.Duration(duration);
-                return Toybox.SensorHistory.getHeartRateHistory({:period => durationObj});
-            }
+        if ((Toybox has :SensorHistory) && (Toybox.SensorHistory has :getHeartRateHistory)) {
+            return Toybox.SensorHistory.getHeartRateHistory({:period => 1});
         }
       }
       catch( ex ) {
@@ -60,11 +53,7 @@ class HeartRate extends Ui.Drawable {
               dc.setColor(fgColor, Gfx.COLOR_TRANSPARENT);
 
               var text = "";
-              if (min != max) {
-                text = Lang.format("♥$2$-$3$", [0, min, max]);
-              } else {
-                text = Lang.format("♥$2$", [0, min, max]);
-              }
+              text = Lang.format("♥$1$", [min]);
               dc.drawText(dc.getWidth()/2, dc.getHeight()/2 + Gfx.getFontHeight(Gfx.FONT_SYSTEM_NUMBER_HOT) / 2 + Gfx.getFontHeight(Gfx.FONT_TINY), symbols, text, Gfx.TEXT_JUSTIFY_CENTER);
               symbols = null;
             }
